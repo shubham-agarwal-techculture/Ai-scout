@@ -73,7 +73,7 @@ export function ResearchCard({ item, onSave, onDismiss, busy }: Props) {
           <dt>Tier</dt>
           <dd>{item.tierReason}</dd>
           <dt>Filed under</dt>
-          <dd>{item.topicFamily.replace(/_/g, " ")}</dd>
+          <dd>{item.topicFamilyName}</dd>
           <dt>Found via</dt>
           <dd>{item.source}</dd>
           {item.citations != null ? (

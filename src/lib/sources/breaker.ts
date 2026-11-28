@@ -14,8 +14,13 @@ function table(): Map<string, number> {
   return globalThis.__scoutBreaker;
 }
 
+// A 429 with a long Retry-After is a daily quota: block until it resets. A 429 with no header is
+// usually a burst limit, which clears in minutes, so the block is short. Blocking an hour for a
+// burst would switch a source off for the whole session.
+const BURST_COOLDOWN_SEC = 300;
+
 export function blockAdapter(name: AdapterName | "openalex", retryAfterSec: number | null): void {
-  const until = Date.now() + (retryAfterSec ?? 3600) * 1000;
+  const until = Date.now() + (retryAfterSec ?? BURST_COOLDOWN_SEC) * 1000;
   table().set(name, until);
 }
 

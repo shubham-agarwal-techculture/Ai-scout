@@ -17,6 +17,7 @@ export interface ItemView {
   tierReason: string;
   topics: string[];
   topicFamily: string;
+  topicFamilyName: string;
   claim: string;
   claimSource: string;
   whyItMatters: string;

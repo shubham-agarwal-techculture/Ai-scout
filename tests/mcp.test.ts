@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scoutServerLaunch } from "@/lib/brain/mcpLaunch";
 import Database from "better-sqlite3";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -29,10 +30,13 @@ beforeAll(async () => {
   runId = repo.createRun(db, { trigger: "manual", invokedBy: "user", routineId: null, focus: null, tierBias: "any", url: null, target: 15 });
   db.close();
 
+  // Same launch the Cursor agent uses, started from a different working directory
+  // (the agent runs from data/agent-workspace), to prove the server does not depend on cwd.
+  const launch = scoutServerLaunch(root);
   const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: ["--import", "tsx", path.join(root, "src", "mcp", "scoutServer.ts")],
-    cwd: root,
+    command: launch.command,
+    args: launch.args,
+    cwd: dir,
     env: {
       ...(process.env as Record<string, string>),
       SCOUT_DB_PATH: dbFile,

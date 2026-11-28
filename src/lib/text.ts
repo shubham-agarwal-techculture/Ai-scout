@@ -68,8 +68,12 @@ export function splitSentences(text: string): string[] {
     .filter(Boolean);
 }
 
+// A sentence that says what the paper contributes: its own method, result, or survey scope.
+const CONTRIBUTION = /\b(we|our|this (paper|work|study|survey|review|article))\b.*\b(propose|introduce|present|show|find|demonstrate|study|develop|evaluate|achieve|analy[sz]e|train|construct|survey|review|benchmark|prove|reveal)\w*|\b(outperform|improv|reduc|achiev|surpass)\w*/i;
+
 export function excerptClaim(abstract: string): string | null {
-  // Used when no LLM is available: the first sentence of the abstract that is not too short.
-  const s = splitSentences(abstract).find((x) => x.length >= 60 && x.length <= 320);
-  return s ?? null;
+  // Used when no LLM is available. Prefer a sentence that states what the work does or finds,
+  // over background ("X has become the dominant paradigm"). Fall back to the first usable sentence.
+  const usable = splitSentences(abstract).filter((x) => x.length >= 60 && x.length <= 320);
+  return usable.find((x) => CONTRIBUTION.test(x)) ?? usable[0] ?? null;
 }

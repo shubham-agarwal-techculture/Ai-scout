@@ -18,21 +18,34 @@ export interface TierResult {
   reason: string;
 }
 
+// arXiv records its own server name in the venue field. That is a preprint server, not a venue.
+const PREPRINT_SERVER = /^(arxiv|biorxiv|medrxiv|openreview)$/i;
+// An author's comment counts as a venue only when it says the paper was accepted, not merely submitted.
+const ACCEPT_CUE = /\baccepted\b|\bto appear\b|\bappears? (in|at)\b|\bpublished (in|at)\b|camera[- ]ready|proceedings of/i;
+const SUBMIT_CUE = /submitted|under review|rejected|anonymous|desk reject/i;
+
+function venueLabel(matched: string): string {
+  // "iclr" -> "ICLR"; "acl 20" -> "ACL"; long names stay lowercase as matched.
+  const short = matched.replace(/\s*20$/, "").trim();
+  return short.length <= 6 ? short.toUpperCase() : short;
+}
+
 export function assignTier(i: TierInput): TierResult {
-  const venueText = `${i.venue ?? ""} ${i.comment ?? ""}`.toLowerCase();
+  const formalVenue = i.venue && !PREPRINT_SERVER.test(i.venue.trim()) ? i.venue : null;
+  const acceptedComment = i.comment && ACCEPT_CUE.test(i.comment) && !SUBMIT_CUE.test(i.comment) ? i.comment : "";
+  const venueText = `${formalVenue ?? ""} ${acceptedComment}`.toLowerCase();
+
   // A workshop or technical-report venue is not the main conference, even when it names one.
   const isWorkshop = WORKSHOP_PATTERN.test(venueText);
   const matchedVenue = isWorkshop ? undefined : REPUTED_VENUES.find((v) => venueText.includes(v));
   if (matchedVenue) {
-    // Name the venue that matched. The arXiv venue field is only a preprint server, so it is never the reason.
-    return { tier: "reputed", reason: `Formal venue: ${matchedVenue}` };
+    return { tier: "reputed", reason: `Formal venue: ${venueLabel(matchedVenue)}` };
   }
 
-  const labHit = i.affiliations
-    .map((a) => a.name.toLowerCase())
-    .find((n) => REPUTED_LABS.some((lab) => n.includes(lab)));
-  if (labHit && (i.venue || (i.citations ?? 0) >= 5)) {
-    return { tier: "reputed", reason: `Established lab with formal record: ${labHit}` };
+  // Labs count only with a formal record: a real venue, or real citations.
+  const labHit = i.affiliations.find((a) => REPUTED_LABS.some((lab) => a.name.toLowerCase().includes(lab)));
+  if (labHit && (formalVenue || (i.citations ?? 0) >= 5)) {
+    return { tier: "reputed", reason: `Established lab with formal record: ${labHit.name}` };
   }
 
   if (!i.abstract) {
@@ -50,9 +63,10 @@ export function assignTier(i: TierInput): TierResult {
     };
   }
 
-  const venueMarker = WORKSHOP_PATTERN.exec(venueText);
-  if (venueMarker && i.venue) {
-    return { tier: "ignored", reason: `Workshop or technical venue: ${i.venue}` };
+  // Workshop and technical-report venues are overlooked by design, whether the venue field or the author's note names them.
+  if (isWorkshop) {
+    const where = formalVenue ?? "author's note";
+    return { tier: "ignored", reason: `Workshop or technical venue: ${where}` };
   }
 
   const negative = NEGATIVE_RESULT_PATTERN.exec(`${i.title} ${i.abstract}`);
@@ -60,5 +74,8 @@ export function assignTier(i: TierInput): TierResult {
     return { tier: "ignored", reason: `Reports a negative or replication result ("${negative[0]}")` };
   }
 
-  return { tier: "niche", reason: i.citations === null ? "Preprint or venue without citation data" : `Mid-attention work (${i.citations} citations)` };
+  return {
+    tier: "niche",
+    reason: i.citations === null ? "Preprint without a confirmed venue" : `Mid-attention work (${i.citations} citations)`,
+  };
 }

@@ -9,6 +9,7 @@ import { Agent, Cursor } from "@cursor/sdk";
 import type { Tier } from "../config";
 import { FAMILIES } from "../catalog";
 import { dbPath } from "../db";
+import { scoutServerLaunch } from "./mcpLaunch";
 
 export function cursorEnabled(): boolean {
   return Boolean(process.env.CURSOR_API_KEY);
@@ -64,7 +65,7 @@ Rules:
 export async function runCursorBrain(input: CursorBrainInput): Promise<CursorBrainResult> {
   const apiKey = process.env.CURSOR_API_KEY!;
   const model = process.env.CURSOR_MODEL ?? "composer-2.5";
-  const serverPath = path.join(process.cwd(), "src", "mcp", "scoutServer.ts");
+  const launch = scoutServerLaunch();
 
   const agent = await Agent.create({
     apiKey,
@@ -75,8 +76,8 @@ export async function runCursorBrain(input: CursorBrainInput): Promise<CursorBra
     mcpServers: {
       scout: {
         type: "stdio",
-        command: process.execPath,
-        args: ["--import", "tsx", serverPath],
+        command: launch.command,
+        args: launch.args,
         env: {
           SCOUT_DB_PATH: dbPath(),
           SCOUT_RUN_ID: input.runId,

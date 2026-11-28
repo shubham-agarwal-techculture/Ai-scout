@@ -18,10 +18,20 @@ describe("tiering rules", () => {
     expect(r.reason).toBe("Formal venue: neurips");
   });
 
-  it("uses the author's comment for a venue, never the arXiv field as the reason", () => {
+  it("uses an accepted-at comment as the venue, and names it plainly", () => {
     const r = assignTier({ ...base, venue: "arXiv", comment: "Accepted at ICLR 2026" });
     expect(r.tier).toBe("reputed");
-    expect(r.reason).toBe("Formal venue: iclr");
+    expect(r.reason).toBe("Formal venue: ICLR");
+  });
+
+  it("does not count a submission as a venue", () => {
+    const r = assignTier({ ...base, venue: "arXiv", comment: "Submitted to ICLR 2026, under review" });
+    expect(r.tier).not.toBe("reputed");
+  });
+
+  it("does not make an arXiv preprint reputed just because its lab is well known", () => {
+    const r = assignTier({ ...base, venue: "arXiv", affiliations: [{ name: "University of Cambridge" }], citations: null });
+    expect(r.tier).not.toBe("reputed");
   });
 
   it("does not treat a workshop paper as reputed just because it names a conference", () => {
@@ -34,6 +44,12 @@ describe("tiering rules", () => {
     expect(withoutRecord.tier).not.toBe("reputed");
     const withRecord = assignTier({ ...base, affiliations: [{ name: "Google DeepMind" }], citations: 12 });
     expect(withRecord.tier).toBe("reputed");
+  });
+
+  it("marks a paper accepted to a workshop as overlooked, from the author's note alone", () => {
+    const r = assignTier({ ...base, venue: "arXiv", comment: "Accepted at the NeurIPS 2025 Workshop on Efficient Reasoning" });
+    expect(r.tier).toBe("ignored");
+    expect(r.reason).toMatch(/^Workshop or technical venue/);
   });
 
   it("marks old, barely cited work as overlooked", () => {

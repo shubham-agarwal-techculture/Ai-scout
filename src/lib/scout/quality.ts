@@ -1,6 +1,7 @@
 // Claim gate, signal score, and deterministic card text used when no LLM is available.
 
 import { BANNED_PHRASES, regionOf } from "../config";
+import { familyById } from "../catalog";
 import type { Affiliation } from "../sources/types";
 import { excerptClaim } from "../text";
 import type { Tier } from "../config";
@@ -80,12 +81,18 @@ export function metadataCard(input: {
   if (!checkClaim(claim).ok) return null;
 
   const facts: string[] = [];
-  facts.push(input.venue ? `Venue: ${input.venue}` : "Preprint without a confirmed venue");
+  const realVenue = input.venue && !/^(arxiv|biorxiv|medrxiv|openreview)$/i.test(input.venue.trim()) ? input.venue : null;
+  // The tier may have read the venue from the author's note ("Accepted at ICLR"). Say so, so the facts agree with the tier.
+  const noteVenue = /^Formal venue: (.+)$/.exec(input.tierReason)?.[1];
+  if (realVenue) facts.push(`Venue: ${realVenue}`);
+  else if (noteVenue) facts.push(`Venue: ${noteVenue} (per the author's note)`);
+  else facts.push("Preprint without a confirmed venue");
   if (input.citations !== null) facts.push(`${input.citations} citation${input.citations === 1 ? "" : "s"} so far`);
   if (input.ageDays !== null) facts.push(`${Math.round(input.ageDays / 30)} months old`);
   if (input.primaryOrg) facts.push(`institution: ${input.primaryOrg}`);
 
-  const why = `${facts.join("; ")}. Filed under ${input.family}.`;
+  const familyName = familyById(input.family)?.name ?? input.family;
+  const why = `${facts.join("; ")}. Filed under ${familyName}.`;
   const novelty = `${input.tier === "reputed" ? "Reputed" : input.tier === "niche" ? "Niche" : "Overlooked"}: ${input.tierReason}.`;
   return { claim, claimSource: "abstract", whyItMatters: why, noveltyNote: novelty };
 }

@@ -2,6 +2,7 @@
 
 import type { ItemRow, RoutineRow, RunRow } from "./repo";
 import { specOf } from "./scheduler";
+import { familyById } from "./catalog";
 import { describeSchedule } from "./schedule";
 
 export function itemView(r: ItemRow & { position?: number }) {
@@ -19,6 +20,7 @@ export function itemView(r: ItemRow & { position?: number }) {
     tierReason: r.novelty_note,
     topics: JSON.parse(r.topics_json) as string[],
     topicFamily: r.topic_family,
+    topicFamilyName: familyById(r.topic_family)?.name ?? r.topic_family,
     claim: r.claim,
     claimSource: r.claim_source,
     whyItMatters: r.why_it_matters,

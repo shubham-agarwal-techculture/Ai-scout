@@ -234,7 +234,7 @@ export function FeedClient() {
   } else if (notice) {
     statusText = notice;
   } else if (finished) {
-    statusText = `Last scout (${TIER_LABEL[(finished.tierBias as Tier)] ?? "any tier"} · ${fmtTime(finished.finishedAt)}): ${runSentence(finished)}`;
+    statusText = `Last scout, ${fmtTime(finished.finishedAt)}: ${runSentence(finished)}`;
     if (finished.status === "partial") statusTone = "warn";
   }
 
@@ -284,7 +284,7 @@ export function FeedClient() {
       ) : null}
 
       <div className="status" data-tone={statusTone} role="status" aria-live="polite">
-        <span className="status-main">{statusText ?? (loading ? "Loading…" : "Up to date.")}</span>
+        <span className="status-main">{statusText ?? (loading ? "Loading…" : items.length === 0 ? "No items yet." : "Up to date.")}</span>
         {scouting ? (
           <span className="muted small">Items appear when the scout finishes, so the feed never shows a half-checked batch.</span>
         ) : null}

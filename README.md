@@ -126,6 +126,10 @@ The UI is built to be read, not scanned. Decisions behind it:
   `Retry-After`. The scout then blocks OpenAlex for that process, and niche and overlooked searches run on arXiv. Results
   show the block and its end time. Set `OPENALEX_API_KEY` (or `CONTACT_EMAIL`) for a better quota.
 - A `Retry-After` of 60 seconds or less is retried in place. Longer waits are not retried.
+- A 429 with a long `Retry-After` blocks that source until the quota resets. A 429 with no header is treated as a burst and
+  blocks the source for 5 minutes only, so one busy moment does not switch arXiv off for the session.
+- A manual scout that starts while arXiv is in a burst block reports it in the run and skips arXiv searches until the block
+  ends. It does not wait in a loop.
 
 Known limit: the block is kept in memory, so a server restart tries OpenAlex once more.
 

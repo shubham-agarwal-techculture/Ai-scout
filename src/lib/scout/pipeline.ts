@@ -6,7 +6,8 @@ import type { Db } from "../db";
 import { lookupArxivIds } from "../sources/arxiv";
 import { runAdapter } from "../sources/index";
 import { leadFromUrl } from "../sources/url";
-import { blockedAdapters, isBlocked } from "../sources/breaker";
+import { blockAdapter, blockedAdapters, isBlocked } from "../sources/breaker";
+import { RateLimitError } from "../http";
 import type { Lead } from "../sources/types";
 import * as repo from "../repo";
 import { TitleIndex } from "./judge";
@@ -94,6 +95,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineOutput>
         }
       }
     } catch (err) {
+      if (err instanceof RateLimitError) blockAdapter("arxiv", err.retryAfterSec);
       errors.push(`url: ${msg(err)}`);
     }
     emit();

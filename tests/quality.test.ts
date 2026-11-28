@@ -3,6 +3,7 @@ import { checkClaim } from "@/lib/scout/quality";
 import { parseArxivAtom } from "@/lib/sources/arxiv";
 import { relevantTo } from "@/lib/sources/index";
 import { BANNED_PHRASES } from "@/lib/config";
+import { excerptClaim } from "@/lib/text";
 
 describe("claim gate", () => {
   it("rejects filler the reader cannot learn from", () => {
@@ -51,6 +52,19 @@ describe("arXiv Atom parsing", () => {
     expect(lead.affiliations).toEqual([{ name: "Google DeepMind", country: null }]);
     expect(lead.comment).toBe("Accepted at ICLR 2026");
     expect(lead.workType).toBe("preprint");
+  });
+});
+
+describe("claim extraction", () => {
+  it("states what the paper contributes, not the background sentence before it", () => {
+    const abstract =
+      "Reinforcement learning from human feedback has become the dominant paradigm for aligning language models. We propose a rubric-guided reward that reduces reward hacking on held-out preference sets.";
+    expect(excerptClaim(abstract)).toMatch(/^We propose/);
+  });
+
+  it("falls back to the first usable sentence when no sentence states a contribution", () => {
+    const abstract = "Large language models are now used across many domains and many workloads in practice today.";
+    expect(excerptClaim(abstract)).toBe(abstract);
   });
 });
 

@@ -159,8 +159,9 @@ declare global {
 }
 
 export function dbPath(): string {
-  // An empty value (a copied .env.example) means "not set".
-  return process.env.SCOUT_DB_PATH || path.join(process.cwd(), "data", "scout.db");
+  // An empty value (a copied .env.example) means "not set". Always absolute: the agent's MCP child
+  // runs from another working directory and must open the same file.
+  return path.resolve(/*turbopackIgnore: true*/ process.env.SCOUT_DB_PATH || path.join(process.cwd(), "data", "scout.db"));
 }
 
 export function getDb(): Db {
