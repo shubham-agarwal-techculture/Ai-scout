@@ -11,6 +11,8 @@ import { TitleIndex } from "./judge";
 import { runPipeline, type PipelineOutput } from "./pipeline";
 import { selectBatch, type Selection } from "./curator";
 import { enqueue } from "./queue";
+import { fillImages } from "../sources/images";
+import { illustrationConfig, makeIllustrator } from "../sources/imagegen";
 import type { Candidate, Origin } from "./types";
 import { emptyCounters } from "./types";
 
@@ -149,6 +151,19 @@ export async function executeRun(runId: string): Promise<void> {
     }
 
     commit(db, runId, run.routine_id, origin, selection, pool);
+
+    // Figures are a bonus, never a reason to fail a run. Errors are logged on the run, not thrown.
+    onStatus("Finding figures");
+    const illustration = illustrationConfig();
+    try {
+      const figures = await fillImages(db, trigger === "cold_start" ? LIMITS.imageMsCold : LIMITS.imageMsOther, {
+        illustrate: illustration ? makeIllustrator(illustration) : undefined,
+        illustrationBudget: illustration?.perRun ?? 0,
+      });
+      if (figures.illustrationError) errors.push(`illustrations: ${figures.illustrationError}`);
+    } catch (err) {
+      errors.push(`figures: ${err instanceof Error ? err.message : "unknown error"}`);
+    }
 
     const decisions = repo.decisionCounts(db, runId);
     const partial = selection.partial || selection.selected.length === 0;

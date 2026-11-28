@@ -8,6 +8,8 @@ const lastCall = new Map<string, number>();
 // Minimum gap between calls to one host. arXiv asks for about one request every three seconds.
 const MIN_GAP_MS: Record<string, number> = {
   "export.arxiv.org": 3100,
+  // Paper pages (used for figures) share arXiv's rate limits, so they get the same spacing.
+  "arxiv.org": 3100,
   "api.openalex.org": 120,
   "api.semanticscholar.org": 1100,
   "api2.openreview.net": 500,
@@ -37,6 +39,8 @@ interface FetchResult {
   text: string;
   contentType: string;
   retryAfterSec: number | null;
+  // The URL after redirects. Relative links in the body resolve against this.
+  url: string;
 }
 
 export async function politeFetch(
@@ -90,7 +94,7 @@ async function fetchOnce(url: string, init: RequestInit & { timeoutMs?: number; 
     const max = init.maxBytes ?? 2_000_000;
     const buf = await res.arrayBuffer();
     const text = new TextDecoder().decode(buf.byteLength > max ? buf.slice(0, max) : buf);
-    return { status: res.status, text, contentType, retryAfterSec };
+    return { status: res.status, text, contentType, retryAfterSec, url: res.url || url };
   } finally {
     clearTimeout(timer);
   }

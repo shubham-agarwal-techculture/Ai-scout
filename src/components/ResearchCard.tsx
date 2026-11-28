@@ -17,6 +17,44 @@ const ORIGIN_LABEL: Record<string, string> = {
   scheduled: "Routine",
 };
 
+// The image is the paper's own figure (or the page's preview image) when one exists. Otherwise the
+// card shows a plain plate that says so. Nothing is generated, so the picture always means something.
+function ItemFigure({ item }: { item: ItemView }) {
+  const [failed, setFailed] = useState(false);
+
+  if (item.image && !failed) {
+    const caption =
+      item.image.source === "paper_figure"
+        ? "Figure from the paper"
+        : item.image.source === "page_image"
+          ? "Preview image from the page"
+          : "AI illustration, not from the paper";
+    const alt =
+      item.image.source === "ai_illustration" ? `AI illustration for "${item.title}"` : `Figure from "${item.title}"`;
+    return (
+      <figure className="card-figure" data-source={item.image.source}>
+        {/* Remote figures are loaded directly by the browser. No referrer is sent to the source. */}
+        <img
+          src={item.image.url}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+        <figcaption>{caption}</figcaption>
+      </figure>
+    );
+  }
+
+  return (
+    <div className="card-plate" data-tier={item.tier} role="img" aria-label="No figure available for this paper">
+      <span className="card-plate-family">{item.topicFamilyName}</span>
+      <span className="card-plate-note">No figure was found for this paper.</span>
+    </div>
+  );
+}
+
 // Layout order is deliberate: what it is, what it claims, why it matters to a reader, then metadata.
 // The "why selected" reasoning is collapsed so the page reads as an article, not a report.
 export function ResearchCard({ item, onSave, onDismiss, busy }: Props) {
@@ -39,6 +77,7 @@ export function ResearchCard({ item, onSave, onDismiss, busy }: Props) {
 
   return (
     <article className="card" data-tier={item.tier} data-item-id={item.id} aria-labelledby={`t-${item.id}`}>
+      <ItemFigure item={item} />
       <div className="card-top">
         <span className="tier-label" title={item.tierReason} tabIndex={0}>
           {TIER_LABEL[item.tier]}

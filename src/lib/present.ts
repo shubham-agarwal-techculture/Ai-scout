@@ -33,6 +33,7 @@ export function itemView(r: ItemRow & { position?: number }) {
     primaryOrg: r.primary_org,
     region: r.region,
     source: r.source_adapter,
+    image: r.image_url && r.image_source ? { url: r.image_url, source: r.image_source as "paper_figure" | "page_image" | "ai_illustration" } : null,
     createdAt: r.created_at,
   };
 }

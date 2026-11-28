@@ -33,6 +33,9 @@ export const LIMITS = {
   pageTimeoutMs: 20_000,
   runMsInteractive: 4 * 60_000,
   runMsCold: 12 * 60_000,
+  // Time spent looking for figures after a run commits. Unfinished items are picked up by a later run.
+  imageMsCold: 3 * 60_000,
+  imageMsOther: 60_000,
   tasksPerWave: 12,
   progressChecksPerRun: 20,
   progressShareMax: 0.2,

@@ -8,7 +8,14 @@ import path from "node:path";
 export type Db = Database.Database;
 
 // Bump when the schema changes. Every statement below is idempotent (IF NOT EXISTS).
-const SCHEMA_VERSION = 2;
+// Version 3 added image columns to research_items; existing databases get them via ALTER below.
+const SCHEMA_VERSION = 3;
+
+const ADDED_COLUMNS: { table: string; column: string; ddl: string }[] = [
+  { table: "research_items", column: "image_url", ddl: "ALTER TABLE research_items ADD COLUMN image_url TEXT" },
+  { table: "research_items", column: "image_source", ddl: "ALTER TABLE research_items ADD COLUMN image_source TEXT" },
+  { table: "research_items", column: "image_checked_at", ddl: "ALTER TABLE research_items ADD COLUMN image_checked_at TEXT" },
+];
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS research_items (
@@ -44,6 +51,9 @@ CREATE TABLE IF NOT EXISTS research_items (
   citations INTEGER,
   source_adapter TEXT NOT NULL,
   signal_score REAL NOT NULL DEFAULT 0,
+  image_url TEXT,
+  image_source TEXT,
+  image_checked_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -183,6 +193,10 @@ export function migrate(db: Db): void {
   db.exec("BEGIN");
   try {
     db.exec(SCHEMA);
+    for (const { table, column, ddl } of ADDED_COLUMNS) {
+      const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+      if (!cols.some((c) => c.name === column)) db.exec(ddl);
+    }
     db.pragma(`user_version = ${SCHEMA_VERSION}`);
     db.exec("COMMIT");
   } catch (err) {

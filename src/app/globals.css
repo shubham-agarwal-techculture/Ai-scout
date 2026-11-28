@@ -314,6 +314,53 @@ h1.page-title {
 .card[data-tier="niche"] { --tier-color: var(--tier-niche); }
 .card[data-tier="ignored"] { --tier-color: var(--tier-ignored); }
 
+/* Figure: the paper's own image, on white because most figures are drawn on white. */
+.card-figure {
+  margin: 0 0 14px;
+}
+
+.card-figure img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.card-figure figcaption {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+/* Placeholder plate: states plainly that no figure exists. It does not imitate one. */
+.card-plate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--rule);
+  border-top: 3px solid var(--tier-color, var(--rule));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 60%, var(--paper-raised));
+}
+
+.card-plate-family {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--ink-2);
+}
+
+.card-plate-note {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 .card-top {
   display: flex;
   gap: 8px;

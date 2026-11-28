@@ -51,8 +51,19 @@ Every decision is stored with its reason and shown on the Coverage page.
 
 ## Feed, infinite scroll, and manual scouting
 
-- **Feed.** One reading column. Each card has a title, a claim, a "why it matters" line, and quiet metadata. The tier label
+- **Feed.** One reading column. Each card has a picture, a title, a claim, a "why it matters" line, and quiet metadata. The tier label
   has a tooltip with the rule that set it. "Why this was selected" is collapsed under each card.
+- **Figures.** For arXiv papers it is Figure 1 from the paper's HTML version (papers from about 2023 on; older papers have no
+  HTML version), read from `<img>` or SVG `<object>` tags. Tiny images are skipped. For other sources it is the page's preview
+  image (`og:image`). An image URL that another item already uses is rejected, since it is usually a site banner. The caption
+  says which source it came from.
+- **AI illustrations (optional).** Only when `IMAGE_API_KEY` is set, and only for items with no real figure. The picture is
+  generated from the title and topic, has no text, and is labelled "AI illustration, not from the paper". Each run makes at
+  most `IMAGE_ILLUSTRATIONS_PER_RUN` (default 10). If the provider rejects the key, illustrations stop for that run and the
+  items wait for a later one. Files are saved in `data/figures/` next to the database.
+- **Plate.** With no figure and no illustration, the card shows a plain plate that says no figure was found.
+- Figures are looked up after each scout, within a time budget (3 minutes for a cold start, 1 minute otherwise). Items left
+  over are picked up by later scouts. A lookup that finds nothing is not repeated.
 - **Infinite scroll.** Pages load as you approach the end. At the end, the feed asks the scout for more (20 items), skipping
   anything already shown. If the last two scouts added nothing, the feed says **Caught up** and does not spin.
 - **Manual scout.** Inline panel: an optional topic focus, a tier (any, reputed, niche, overlooked), and an optional page URL.

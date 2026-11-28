@@ -30,6 +30,7 @@ export interface ItemView {
   primaryOrg: string | null;
   region: string | null;
   source: string;
+  image: { url: string; source: "paper_figure" | "page_image" | "ai_illustration" } | null;
   createdAt: string;
 }
 

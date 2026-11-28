@@ -46,6 +46,10 @@ export interface ItemRow {
   citations: number | null;
   source_adapter: string;
   signal_score: number;
+  image_url: string | null;
+  image_source: string | null;
+  // Set once a lookup has finished (found or not), so a finished item is never retried.
+  image_checked_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -159,6 +163,23 @@ export function insertItem(db: Db, c: Candidate, runId: string, routineId: strin
     c.abstract, c.arxivId, c.arxivVersion, c.primaryOrg, c.region, c.citations, c.sourceAdapter, c.signalScore, now, now,
   );
   return id;
+}
+
+// Newest first, so a fresh admission gets its image before the older backlog.
+export function itemsNeedingImages(db: Db, limit: number): ItemRow[] {
+  return db
+    .prepare("SELECT * FROM research_items WHERE image_checked_at IS NULL AND status != 'dismissed' ORDER BY created_at DESC LIMIT ?")
+    .all(limit) as ItemRow[];
+}
+
+// How many items already show this image. A site banner used by several posts is not a picture of any one of them.
+export function imageUseCount(db: Db, url: string): number {
+  const r = db.prepare("SELECT COUNT(*) AS n FROM research_items WHERE image_url = ?").get(url) as { n: number };
+  return r.n;
+}
+
+export function setItemImage(db: Db, id: string, url: string | null, source: string | null): void {
+  db.prepare("UPDATE research_items SET image_url = ?, image_source = ?, image_checked_at = ? WHERE id = ?").run(url, source, nowIso(), id);
 }
 
 function normalizeForStore(t: string): string {
