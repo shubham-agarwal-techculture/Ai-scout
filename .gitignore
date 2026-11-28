@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# scout data: the feed database, agent workspace, and local logs. Never commit.
+/data/
+*.log
 
 # vercel
 .vercel

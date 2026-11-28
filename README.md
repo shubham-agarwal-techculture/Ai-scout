@@ -1,36 +1,167 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Research Scout
 
-## Getting Started
+A local app that scouts AI research and keeps a feed that never repeats itself. It searches state-of-the-art work, niche
+work, and overlooked work, and it shows only what is new: a paper returns only when its work has materially changed, and
+its card says what changed.
 
-First, run the development server:
+Read [`PROMPT.md`](PROMPT.md) for the full specification. This README covers how to run it, what each part does, and what
+is not verified yet.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the feed. The first request starts a **cold start** that builds up to 100 items. It usually takes 3 to 12 minutes.
+Items appear together when the scout finishes, so the feed never shows a half-checked batch.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No keys are required. With no keys the scout runs in **metadata-only** mode, using arXiv and OpenReview. Add keys in
+`.env.local` (copy from `.env.example`) to unlock more.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Three scout engines
 
-## Learn More
+The scout picks the first engine that is available and records which one it used on each run.
 
-To learn more about Next.js, take a look at the following resources:
+| Engine | Needs | What does the work |
+| --- | --- | --- |
+| **Cursor agent** (preferred) | `CURSOR_API_KEY` | A Cursor SDK agent runs in `data/agent-workspace` with only the scout MCP tools (`get_coverage`, `search`, `check_seen`, `fetch_page`, `submit_candidates`). Every card it submits is re-checked by the server: the title must match the primary source, the claim must pass the gate, and the paper must be research. |
+| **LLM** | `LLM_API_KEY` (any OpenAI-compatible endpoint) | Plans queries and writes cards, with the same claim gate. Output is validated with zod and retried once. |
+| **Metadata only** | nothing | Claims come from each paper's abstract. The card's "why it matters" is built from facts: venue, citations, age, institution. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+If the Cursor agent fails to start (bad key, network), the run falls back to the next engine and says so in the run's
+history. The fallback is recorded, not hidden.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How the no-repeat rule works
 
-## Deploy on Vercel
+- **Identity.** Each work has one key, in this order: arXiv id without version, DOI, OpenReview forum, Semantic Scholar id,
+  then normalized title plus author surnames. Every URL, DOI, and title it was seen under is kept as an alias.
+- **Near duplicates.** A title with trigram similarity of at least 0.92 that shares an author surname is a duplicate. Without
+  author data it needs 0.97.
+- **Progress.** A later arXiv version counts as progress only when both hold:
+  1. the version number went up, and
+  2. the abstract changed materially (at least 15% of its vocabulary, by token distance).
+  The card then shows "Updated" with a note such as *"Revised to v2 since it was shown as v1; about 34% of the abstract's
+  vocabulary changed."* A cosmetic revision is recorded as `no_progress` and never shown.
+- **Dismissed is final.** A dismissed paper stays blocked across every later version.
+- **Search repeats.** A query that ran on the same adapter in the last 7 days is not run again.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Every decision is stored with its reason and shown on the Coverage page.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Feed, infinite scroll, and manual scouting
+
+- **Feed.** One reading column. Each card has a title, a claim, a "why it matters" line, and quiet metadata. The tier label
+  has a tooltip with the rule that set it. "Why this was selected" is collapsed under each card.
+- **Infinite scroll.** Pages load as you approach the end. At the end, the feed asks the scout for more (20 items), skipping
+  anything already shown. If the last two scouts added nothing, the feed says **Caught up** and does not spin.
+- **Manual scout.** Inline panel: an optional topic focus, a tier (any, reputed, niche, overlooked), and an optional page URL.
+  A URL is read first and pinned into the batch, so tier quotas never drop it. arXiv links use the arXiv record directly.
+  A manual scout adds up to 15 items.
+- **Save, dismiss, copy link.** Save keeps an item on the Saved page. Dismiss removes it for good.
+
+## Routines
+
+Routines run a scout on a schedule. Each run uses the same no-repeat rule.
+
+- **Presets:** every 6 hours, daily, weekdays, or weekly at a time you choose.
+- **Cron:** any five-field cron expression.
+- **Timezone:** each routine has an IANA timezone (for example `Asia/Kolkata`). Cron and presets are evaluated there.
+- **Catch-up:** if the server was down, an overdue routine runs once when it starts, then moves to its next slot.
+  Missed slots are not replayed one by one.
+- **Coalescing:** a routine that is still running is not started a second time.
+- **Batch size:** 5 to 40 items per run, default 15.
+- A suggested daily routine is created **disabled**, so nothing runs until you enable it.
+- Three failed runs in a row show a warning on the routine.
+
+The Routines page can create, pause or enable, run now, and delete routines, and shows each routine's last 10 runs.
+
+## Coverage quality
+
+- **Tier shares.** Each batch aims for 40% reputed, 35% niche, and 25% overlooked, within ±5 points.
+- **Caps.** No more than 40% of a batch in one topic family, 15% from one organization, 12% from one venue, and 35% from one
+  region. The source cap is 45%, relaxed to 70% (and reported) when fewer than three adapters supply candidates.
+- **Breadth.** A batch must cover at least 18 topic families for 100 items (8 for 20 items).
+- **Honest shortfalls.** When a batch cannot reach its target, the run is marked **partial** and the reasons are listed.
+  Quotas are never filled with relabelled items.
+- **Claim gate.** Claims are rejected when they are under 40 characters or use filler the reader cannot learn from
+  (such as "explores", "delves", "novel framework", "leverages").
+
+Tiering rules (heuristic, no model needed):
+
+- **Reputed:** a formal venue (NeurIPS, ICML, ICLR, ACL, CVPR, and others), or a known lab with a venue record or at least
+  5 citations. A workshop or technical-report venue does not count as a formal venue, so it cannot be reputed on
+  that basis.
+- **Overlooked:** older than 18 months with fewer than 2 citations, older than 3 years with fewer than 5, a workshop,
+  student or thesis venue, or a negative or replication result more than 90 days old.
+- **Niche:** everything else.
+
+## Design
+
+The UI is built to be read, not scanned. Decisions behind it:
+
+- **One column, about 680px.** Research is read in order; a dashboard layout would invite skimming.
+- **Serif for titles and claims, sans for metadata.** Serif carries the reading; sans keeps dates and counts easy to scan.
+  Font stacks are local, so the app works offline and never waits on a font download.
+- **Warm paper and ink, one accent colour.** No gradients, no sparkles, no "AI-powered" labels.
+- **Tier as a quiet label with a coloured rule**, not a badge. Its reason is one hover away, and the full reason is one
+  click away on the card.
+- **Plain status lines.** "Scouting now: Wave 2: Searching arXiv for …", or "Last scout: 70 of 100 added. OpenAlex is
+  rate-limited…". A spinner alone would not say what is happening.
+- **Inline scout, not a modal**, so the feed stays where the reader is.
+- **Reduced motion respected.** Cards fade in for 150ms; the animation is removed when the OS asks for less motion.
+- **Live regions** announce scout progress and completion to screen readers.
+
+## Data and reset
+
+- Data lives in `data/scout.db` (SQLite). Override with `SCOUT_DB_PATH`.
+- The database holds the feed, identity aliases, decisions, runs, routines, and an enrichment cache.
+- Deleting `data/scout.db` resets the feed **and** its no-repeat memory. The next scout treats everything as new.
+- Deleting a routine keeps the items it already added.
+
+## Rate limits and quotas
+
+- **arXiv:** requests are paced at one every 3.1 seconds, as arXiv asks. Searches can be slow at times (about 1 to 9 seconds).
+- **OpenAlex:** the free tier has a daily quota per IP. When it is exhausted OpenAlex returns HTTP 429 with a long
+  `Retry-After`. The scout then blocks OpenAlex for that process, and niche and overlooked searches run on arXiv. Results
+  show the block and its end time. Set `OPENALEX_API_KEY` (or `CONTACT_EMAIL`) for a better quota.
+- A `Retry-After` of 60 seconds or less is retried in place. Longer waits are not retried.
+
+Known limit: the block is kept in memory, so a server restart tries OpenAlex once more.
+
+## Scripts
+
+- `npm run dev`: development server.
+- `npm run build` then `npm start`: production build and server.
+- `npm test`: unit and integration tests (Vitest).
+- `npx tsx scripts/smoke-adapters.ts`: live check that each source responds and parses (network required).
+- `npx tsx scripts/coldstart.ts`: a live cold start against `SCOUT_DB_PATH`, printing tiers, families, and decisions.
+
+## Tests
+
+`npm test` covers identity keys and near-duplicate matching, the tiering rules, curator quotas, caps and pinning, the no-repeat
+judge (dismissal, cosmetic versus material progress, title matches), schedules (cron in an IANA timezone, presets, catch-up
+runs once, disabled routines never run), planner fallbacks (OpenAlex blocked, catalog exhausted), the claim gate, arXiv Atom
+parsing, the LLM client (schema validation and one retry), and the scout MCP server over stdio (tool list, validation,
+blocked addresses).
+
+**Not verified live yet:**
+
+- The Cursor agent path needs a `CURSOR_API_KEY`. The MCP tools it uses are tested over stdio, but a full agent run was
+  not exercised in this environment.
+- The LLM path needs an `LLM_API_KEY`. Its client is tested with a mocked endpoint.
+- OpenAlex's `api_key` parameter has not been confirmed against the live API.
+
+## Layout
+
+```
+src/app/            pages (feed, saved, routines, coverage) and API routes
+src/components/     feed, card, scout panel, nav
+src/lib/sources/    arXiv, OpenAlex, OpenReview, web and Semantic Scholar adapters, fetcher, breaker
+src/lib/scout/      planner, curator, judge, tiering, quality, pipeline, orchestrator, queue
+src/lib/brain/      Cursor agent engine and its prompt
+src/lib/            identity, db, repo, schedule, scheduler, routines, config, catalog, llm
+src/mcp/            scout MCP server used by the Cursor agent
+tests/              Vitest suites
+scripts/            live smoke and cold-start tools
+```

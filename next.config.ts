@@ -1,17 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
+  // Native SQLite driver and the Cursor SDK must load from node_modules at runtime.
+  serverExternalPackages: ["better-sqlite3", "@cursor/sdk", "@modelcontextprotocol/sdk"],
 };
 
 export default nextConfig;
