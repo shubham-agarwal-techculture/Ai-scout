@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BANNED_PHRASES } from "../config";
 import { completeJson, llmEnabled } from "../llm";
 import type { Lead } from "../sources/types";
+import { buildHighlight } from "./highlight";
 import { checkClaim, metadataCard } from "./quality";
 import type { CardInfo, CardOutput } from "./process";
 
@@ -20,18 +21,28 @@ export function heuristicCardWriter(_lead: Lead, info: CardInfo): Promise<CardOu
     family: info.familyName,
   });
   if (!card) return Promise.resolve({ reject: "no clean claim sentence in the abstract" });
+  const topicFamily = info.familyId ?? "general";
   return Promise.resolve({
     claim: card.claim,
     claimSource: "abstract",
+    highlight: buildHighlight({
+      title: _lead.title,
+      claim: card.claim,
+      abstract: info.abstract,
+      familyId: topicFamily,
+      citations: info.citations,
+      ageDays: info.ageDays,
+    }),
     whyItMatters: card.whyItMatters,
     noveltyNote: card.noveltyNote,
-    topicFamily: info.familyId ?? "general",
+    topicFamily,
     topics: topicsFromTitle(_lead.title),
   });
 }
 
 const CardReply = z.object({
   claim: z.string().min(20).max(400),
+  highlight: z.string().min(60).max(520),
   why_it_matters: z.string().min(20).max(500),
   novelty_note: z.string().min(10).max(300),
   topics: z.array(z.string()).max(6),
@@ -40,10 +51,11 @@ const CardReply = z.object({
 
 const EXTRACTOR_SYSTEM = `You write one research card from a paper's metadata and abstract.
 
-Return JSON: { "claim": string, "why_it_matters": string, "novelty_note": string, "topics": string[], "topic_family": string }
+Return JSON: { "claim": string, "highlight": string, "why_it_matters": string, "novelty_note": string, "topics": string[], "topic_family": string }
 
 Rules:
-- claim: one or two sentences stating what the work asserts or finds. Paraphrase; copy at most a short phrase.
+- claim: one or two sentences stating what the work asserts or finds. Paraphrase; copy at most a short phrase. Keep this precise and technical enough for a researcher.
+- highlight: 3 to 5 short sentences a non-expert can enjoy in one glance. Use plain words, light slang, a familiar everyday scene, and one funny playful gag that is actually about the research (interns with credit cards, raccoon energy, fridge raids, scoreboard drama). Cover what the paper looked at, wink once, then land a quiet "wait, what?" beat. Do not invent numbers, metrics, authors, or results. Never hype ("amazing", "mind-blowing", "game-changer", "fascinating").
 - why_it_matters: one short paragraph naming a concrete reason a researcher should look, using the metadata facts given.
 - novelty_note: why this was selected now, using the tier reason given.
 - topics: 2 to 6 short tags taken from the text.
@@ -78,6 +90,7 @@ export async function llmCardWriter(lead: Lead, info: CardInfo): Promise<CardOut
       return {
         claim: reply.claim,
         claimSource: "model",
+        highlight: reply.highlight,
         whyItMatters: reply.why_it_matters,
         noveltyNote: reply.novelty_note,
         topicFamily: info.familyId ?? reply.topic_family ?? "general",

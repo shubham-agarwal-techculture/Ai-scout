@@ -50,7 +50,7 @@ Tools (all from the "scout" MCP server):
 - search: run one query on one adapter. scope is "frontier" (recent preprints and venues), "niche" (mid-attention work), "ignored" (low-attention, older, or negative-result work), or "idea" (open problems). Use a query that is not in recent_queries.
 - check_seen: check whether URLs or arXiv ids are already in the feed. Skip known items.
 - fetch_page: read a primary page when a snippet is not enough.
-- submit_candidates: submit up to 10 cards per call. Each card needs the primary url, the exact title, a specific claim (one or two sentences: what the work asserts or finds, no filler such as "explores", "delves", "novel framework", "leverages"), why_it_matters (concrete reason, from the facts), novelty_note (why it was selected now), topic_family (one id from the list below), and 2 to 6 topics.
+- submit_candidates: submit up to 10 cards per call. Each card needs the primary url, the exact title, a specific claim (one or two sentences: what the work asserts or finds, no filler such as "explores", "delves", "novel framework", "leverages"), highlight (optional but preferred: 3–5 short sentences a non-expert enjoys, with a familiar everyday scene, light slang, and one funny research-tied gag, covering what the paper looked at plus a quiet surprise; no invented metrics, no hype words like "amazing" or "game-changer"), why_it_matters (concrete reason, from the facts), novelty_note (why it was selected now), topic_family (one id from the list below), and 2 to 6 topics.
 
 Topic family ids:
 ${families}

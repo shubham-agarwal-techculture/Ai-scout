@@ -32,6 +32,8 @@ export interface Candidate {
   topics: string[];
   claim: string;
   claimSource: "abstract" | "model" | "agent";
+  // Everyday take for glancers. Stored with the card so the feed never invents it on the fly.
+  highlight: string;
   whyItMatters: string;
   noveltyNote: string;
   abstract: string | null;

@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import * as repo from "@/lib/repo";
 import { itemView, runView } from "@/lib/present";
 import { requestScout } from "@/lib/scout/orchestrator";
+import { fillHighlights } from "@/lib/scout/highlight";
 import { BATCH } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,9 @@ export async function GET(req: Request) {
   if (repo.feedCount(db) === 0 && !repo.activeRunByTrigger(db, "cold_start") && repo.listRuns(db, 50).every((r) => r.trigger !== "cold_start")) {
     requestScout({ trigger: "cold_start", invokedBy: "system" }, db);
   }
+
+  // Older items may predate the highlight column; fill them before serving so every card has a gist.
+  fillHighlights(db, 80);
 
   const page = repo.feedAfter(db, after, limit, tier);
   const active = repo.activeRun(db);

@@ -55,8 +55,8 @@ function ItemFigure({ item }: { item: ItemView }) {
   );
 }
 
-// Layout order is deliberate: what it is, what it claims, why it matters to a reader, then metadata.
-// The "why selected" reasoning is collapsed so the page reads as an article, not a report.
+// Layout order: picture, what it is, the vernacular gist (for a glancer), then the precise claim
+// for someone who wants the technical bite. "Why selected" stays collapsed.
 export function ResearchCard({ item, onSave, onDismiss, busy }: Props) {
   const [copied, setCopied] = useState(false);
   const saved = item.status === "saved";
@@ -98,7 +98,17 @@ export function ResearchCard({ item, onSave, onDismiss, busy }: Props) {
 
       {item.progressNote ? <p className="progress-note">{item.progressNote}</p> : null}
 
-      <p className="card-claim">{item.claim}</p>
+      {item.highlight ? (
+        <section className="card-highlight" aria-label="The gist">
+          <p className="card-highlight-label">The gist</p>
+          <p className="card-highlight-body">{item.highlight}</p>
+        </section>
+      ) : null}
+
+      <p className="card-claim">
+        <span className="card-claim-label">The claim</span>
+        {item.claim}
+      </p>
       {item.whyItMatters ? (
         <p className="card-why">
           <strong>Why it matters</strong>

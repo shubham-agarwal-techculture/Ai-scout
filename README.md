@@ -51,8 +51,11 @@ Every decision is stored with its reason and shown on the Coverage page.
 
 ## Feed, infinite scroll, and manual scouting
 
-- **Feed.** One reading column. Each card has a picture, a title, a claim, a "why it matters" line, and quiet metadata. The tier label
-  has a tooltip with the rule that set it. "Why this was selected" is collapsed under each card.
+- **Feed.** One reading column. Each card has a picture, a title, **The gist** (plain-speak highlight with an everyday scene),
+  a precise claim, a "why it matters" line, and quiet metadata. The tier label has a tooltip with the rule that set it.
+  "Why this was selected" is collapsed under each card. The gist is written for a glancer first; the claim is for a deep read.
+  Highlights never invent metrics, and they reject hype filler. Without an LLM they are built from the claim, a topic-family
+  scene, and a small research-tied gag (playful, not marketing).
 - **Figures.** For arXiv papers it is Figure 1 from the paper's HTML version (papers from about 2023 on; older papers have no
   HTML version), read from `<img>` or SVG `<object>` tags. Tiny images are skipped. For other sources it is the page's preview
   image (`og:image`). An image URL that another item already uses is rejected, since it is usually a site banner. The caption

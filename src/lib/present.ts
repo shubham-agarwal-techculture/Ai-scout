@@ -23,6 +23,7 @@ export function itemView(r: ItemRow & { position?: number }) {
     topicFamilyName: familyById(r.topic_family)?.name ?? r.topic_family,
     claim: r.claim,
     claimSource: r.claim_source,
+    highlight: r.highlight,
     whyItMatters: r.why_it_matters,
     noveltyNote: r.novelty_note,
     progressNote: r.progress_note,

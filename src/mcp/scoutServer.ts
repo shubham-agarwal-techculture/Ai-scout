@@ -49,6 +49,8 @@ const CardInput = z.object({
   url: z.string().max(500),
   title: z.string().min(5).max(300),
   claim: z.string().min(20).max(400),
+  // Everyday take for non-experts. Optional: the server fills a deterministic one when missing.
+  highlight: z.string().min(60).max(520).optional(),
   why_it_matters: z.string().min(20).max(500),
   novelty_note: z.string().min(10).max(300),
   topic_family: z.string(),
@@ -242,6 +244,7 @@ server.registerTool(
         writeCard: async () => ({
           claim: card.claim.trim(),
           claimSource: "agent",
+          highlight: card.highlight?.trim(),
           whyItMatters: card.why_it_matters.trim(),
           noveltyNote: card.novelty_note.trim(),
           topicFamily: familyId,

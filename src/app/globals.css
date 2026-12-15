@@ -408,12 +408,57 @@ h1.page-title {
   margin: 0 0 10px;
 }
 
-.card-claim {
+/* Vernacular take: first read for a glancer. Warm plate, not a badge or promo chip. */
+.card-highlight {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper-raised));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rule));
+}
+
+.card-highlight-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.card-highlight-label::after {
+  content: " · playful take";
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  text-transform: none;
+}
+
+.card-highlight-body {
+  margin: 0;
   font-family: var(--serif);
   font-size: 16px;
   line-height: 1.55;
   color: var(--ink);
+}
+
+.card-claim {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
   margin: 0 0 8px;
+}
+
+.card-claim-label {
+  display: block;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 4px;
 }
 
 .card-why {

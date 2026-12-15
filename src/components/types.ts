@@ -20,6 +20,7 @@ export interface ItemView {
   topicFamilyName: string;
   claim: string;
   claimSource: string;
+  highlight: string | null;
   whyItMatters: string;
   noveltyNote: string;
   progressNote: string | null;

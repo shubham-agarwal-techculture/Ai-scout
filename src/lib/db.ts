@@ -8,13 +8,14 @@ import path from "node:path";
 export type Db = Database.Database;
 
 // Bump when the schema changes. Every statement below is idempotent (IF NOT EXISTS).
-// Version 3 added image columns to research_items; existing databases get them via ALTER below.
-const SCHEMA_VERSION = 3;
+// Version 3: image columns. Version 4: layman highlight on every card.
+const SCHEMA_VERSION = 4;
 
 const ADDED_COLUMNS: { table: string; column: string; ddl: string }[] = [
   { table: "research_items", column: "image_url", ddl: "ALTER TABLE research_items ADD COLUMN image_url TEXT" },
   { table: "research_items", column: "image_source", ddl: "ALTER TABLE research_items ADD COLUMN image_source TEXT" },
   { table: "research_items", column: "image_checked_at", ddl: "ALTER TABLE research_items ADD COLUMN image_checked_at TEXT" },
+  { table: "research_items", column: "highlight", ddl: "ALTER TABLE research_items ADD COLUMN highlight TEXT" },
 ];
 
 const SCHEMA = `
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS research_items (
   topic_family TEXT NOT NULL,
   claim TEXT NOT NULL,
   claim_source TEXT NOT NULL,
+  highlight TEXT,
   why_it_matters TEXT NOT NULL,
   novelty_note TEXT NOT NULL,
   progress_note TEXT,

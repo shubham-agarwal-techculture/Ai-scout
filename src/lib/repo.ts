@@ -29,6 +29,7 @@ export interface ItemRow {
   topic_family: string;
   claim: string;
   claim_source: string;
+  highlight: string | null;
   why_it_matters: string;
   novelty_note: string;
   progress_note: string | null;
@@ -152,13 +153,13 @@ export function insertItem(db: Db, c: Candidate, runId: string, routineId: strin
   const now = nowIso();
   const columns = [
     "id", "identity_key", "title", "title_norm", "authors_json", "published_at", "year", "venue", "primary_url", "pdf_url",
-    "source_tier", "topics_json", "topic_family", "claim", "claim_source", "why_it_matters", "novelty_note", "progress_note",
+    "source_tier", "topics_json", "topic_family", "claim", "claim_source", "highlight", "why_it_matters", "novelty_note", "progress_note",
     "prior_item_id", "origin", "routine_id", "scout_run_id", "fetched_at", "status", "abstract", "arxiv_id", "arxiv_version",
     "primary_org", "region", "citations", "source_adapter", "signal_score", "created_at", "updated_at",
   ];
   db.prepare(`INSERT INTO research_items (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(",")})`).run(
     id, c.identityKey, c.title, normalizeForStore(c.title), JSON.stringify(c.authors), c.publishedAt, c.year, c.venue,
-    c.primaryUrl, c.pdfUrl, c.tier, JSON.stringify(c.topics), c.topicFamily, c.claim, c.claimSource, c.whyItMatters,
+    c.primaryUrl, c.pdfUrl, c.tier, JSON.stringify(c.topics), c.topicFamily, c.claim, c.claimSource, c.highlight, c.whyItMatters,
     c.noveltyNote, c.progress?.note ?? null, c.progress?.priorItemId ?? null, origin, routineId, runId, now, "unseen",
     c.abstract, c.arxivId, c.arxivVersion, c.primaryOrg, c.region, c.citations, c.sourceAdapter, c.signalScore, now, now,
   );
@@ -180,6 +181,18 @@ export function imageUseCount(db: Db, url: string): number {
 
 export function setItemImage(db: Db, id: string, url: string | null, source: string | null): void {
   db.prepare("UPDATE research_items SET image_url = ?, image_source = ?, image_checked_at = ? WHERE id = ?").run(url, source, nowIso(), id);
+}
+
+export function itemsNeedingHighlights(db: Db, limit: number): ItemRow[] {
+  return db
+    .prepare(
+      "SELECT * FROM research_items WHERE (highlight IS NULL OR TRIM(highlight) = '') AND status != 'dismissed' ORDER BY created_at DESC LIMIT ?",
+    )
+    .all(limit) as ItemRow[];
+}
+
+export function setItemHighlight(db: Db, id: string, highlight: string): void {
+  db.prepare("UPDATE research_items SET highlight = ?, updated_at = ? WHERE id = ?").run(highlight, nowIso(), id);
 }
 
 function normalizeForStore(t: string): string {

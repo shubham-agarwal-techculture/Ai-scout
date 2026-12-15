@@ -13,6 +13,7 @@ import { selectBatch, type Selection } from "./curator";
 import { enqueue } from "./queue";
 import { fillImages } from "../sources/images";
 import { illustrationConfig, makeIllustrator } from "../sources/imagegen";
+import { fillHighlights } from "./highlight";
 import type { Candidate, Origin } from "./types";
 import { emptyCounters } from "./types";
 
@@ -153,6 +154,12 @@ export async function executeRun(runId: string): Promise<void> {
     commit(db, runId, run.routine_id, origin, selection, pool);
 
     // Figures are a bonus, never a reason to fail a run. Errors are logged on the run, not thrown.
+    try {
+      fillHighlights(db);
+    } catch (err) {
+      errors.push(`highlights: ${err instanceof Error ? err.message : "unknown error"}`);
+    }
+
     onStatus("Finding figures");
     const illustration = illustrationConfig();
     try {

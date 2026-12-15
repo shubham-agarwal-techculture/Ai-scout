@@ -13,6 +13,7 @@ import type { Lead } from "../sources/types";
 import { ageDaysOf } from "../sources/types";
 import * as repo from "../repo";
 import { judgeLead, TitleIndex } from "./judge";
+import { ensureHighlight } from "./highlight";
 import { checkClaim, dominantRegion, metadataCard, primaryOrg, signalScore } from "./quality";
 import { assignTier } from "./tiering";
 import type { Candidate, Decision, Origin, RunCounters } from "./types";
@@ -20,6 +21,8 @@ import type { Candidate, Decision, Origin, RunCounters } from "./types";
 export interface CardOutput {
   claim: string;
   claimSource: "abstract" | "model" | "agent";
+  // Optional from writers; processLead fills a deterministic one when missing or rejected.
+  highlight?: string;
   whyItMatters: string;
   noveltyNote: string;
   topicFamily: string;
@@ -193,6 +196,18 @@ export async function processLead(ctx: ProcessContext, raw: Lead): Promise<Proce
   const progress = judged.progressOf
     ? { priorItemId: judged.progressOf.id, priorIdentityKey: judged.progressOf.identityKey, note: judged.progressNote ?? "" }
     : null;
+  const topicFamily = card.topicFamily || familyId || "general";
+  const highlight = ensureHighlight(
+    {
+      title: lead.title,
+      claim: card.claim,
+      abstract: lead.abstract,
+      familyId: topicFamily,
+      citations: lead.citations ?? null,
+      ageDays,
+    },
+    card.highlight,
+  );
   const candidate: Candidate = {
     identityKey: judged.identityKey,
     aliases: judged.aliases,
@@ -205,10 +220,11 @@ export async function processLead(ctx: ProcessContext, raw: Lead): Promise<Proce
     pdfUrl: lead.pdfUrl ?? null,
     tier: tier.tier,
     tierReason: tier.reason,
-    topicFamily: card.topicFamily || familyId || "general",
+    topicFamily,
     topics: card.topics,
     claim: card.claim,
     claimSource: card.claimSource,
+    highlight,
     whyItMatters: card.whyItMatters,
     noveltyNote: progress ? `${progress.note} ${card.noveltyNote}` : card.noveltyNote,
     abstract: lead.abstract,

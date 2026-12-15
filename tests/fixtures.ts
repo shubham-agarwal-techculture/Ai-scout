@@ -27,6 +27,9 @@ export function candidate(over: Partial<Candidate> & { n?: number } = {}): Candi
     topics: over.topics ?? ["attention"],
     claim: over.claim ?? "We measure how sparse attention patterns degrade on retrieval tasks beyond 64k tokens.",
     claimSource: over.claimSource ?? "abstract",
+    highlight:
+      over.highlight ??
+      "Most models forget the start of a long doc the way you forget page 3 of the terms of service. The angle: can it still find the needle when the haystack is a novel? They dig into how sparse attention patterns degrade on retrieval tasks beyond 64k tokens. Worth a glance if you like knowing how the sausage is made.",
     whyItMatters: over.whyItMatters ?? "Shows where sparse attention stops working for long-context use.",
     noveltyNote: over.noveltyNote ?? "Selected for this batch.",
     abstract: over.abstract ?? "We study sparse attention. Results show degradation on retrieval.",
